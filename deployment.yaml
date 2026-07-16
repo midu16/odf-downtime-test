@@ -74,7 +74,6 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
-            runAsUser: 1001
             capabilities:
               drop:
                 - ALL
