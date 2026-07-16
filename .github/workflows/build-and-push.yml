@@ -1,0 +1,60 @@
+name: Build and push odf-downtime-test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: odf-downtime-test-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+      - 'release-*'
+    paths-ignore:
+      - 'README.md'
+      - 'deployment.yaml'
+
+env:
+  IMAGE: quay.io/midu/odf-downtime-test:latest
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Podman and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman qemu-user-static
+          podman run --rm --privileged docker.io/multiarch/qemu-user-static --reset -p yes
+
+      - name: Set up Podman buildx
+        run: |
+          podman buildx create --name multiarch-builder --use 2>/dev/null || podman buildx use multiarch-builder
+          podman buildx inspect --bootstrap
+
+      - name: Login to Quay.io
+        env:
+          QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          QUAY_PASSWORD: ${{ secrets.QUAY_PASSWORD }}
+        run: |
+          if [ -z "${QUAY_USERNAME}" ] || [ -z "${QUAY_PASSWORD}" ]; then
+            echo "QUAY_USERNAME and QUAY_PASSWORD repository secrets are required." >&2
+            exit 1
+          fi
+          podman login -u "${QUAY_USERNAME}" -p "${QUAY_PASSWORD}" quay.io
+
+      - name: Build and push multi-arch image
+        run: |
+          podman buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --tag "${IMAGE}" \
+            --file Containerfile \
+            --push \
+            .

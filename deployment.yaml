@@ -1,0 +1,94 @@
+---
+# ============================================
+# ODF Storage Disruption Test
+# ============================================
+# Deploys a single pod that writes timestamped lines to a
+# Ceph-RBD PVC every 10 seconds. Stream the logs to measure
+# I/O downtime when the ODF operator subscription is removed.
+#
+# Usage:
+#   1. Update the container image path below
+#   2. oc apply -f deployment.yaml
+#   3. oc logs -n odf-downtime-test -l app=odf-downtime-monitor -f
+#   4. Remove the ODF subscription and observe the log gap
+#   5. Cleanup: oc delete -f deployment.yaml
+# ============================================
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: odf-downtime-test
+  labels:
+    app: odf-downtime-test
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: odf-test-pvc
+  namespace: odf-downtime-test
+  labels:
+    app: odf-downtime-monitor
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ocs-storagecluster-ceph-rbd
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: odf-downtime-monitor
+  namespace: odf-downtime-test
+  labels:
+    app: odf-downtime-monitor
+    app.kubernetes.io/name: odf-downtime-monitor
+    app.kubernetes.io/component: storage-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: odf-downtime-monitor
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: odf-downtime-monitor
+        app.kubernetes.io/name: odf-downtime-monitor
+    spec:
+      terminationGracePeriodSeconds: 10
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: odf-test
+          # UPDATE THIS: Change to your registry
+          image: <REGISTRY>/odf-downtime-test:latest
+          imagePullPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsUser: 1001
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: odf-test-pvc
