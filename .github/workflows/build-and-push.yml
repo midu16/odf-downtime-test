@@ -28,11 +28,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Podman and QEMU
+      - name: Install QEMU for multi-arch support
         run: |
           sudo apt-get update
-          sudo apt-get install -y podman qemu-user-static
-          podman run --rm --privileged docker.io/multiarch/qemu-user-static --reset -p yes
+          sudo apt-get install -y qemu-user-static
 
       - name: Login to Quay.io
         env:

@@ -12,7 +12,7 @@
 # ============================================
 
 # --- Stage 1: Build ---
-FROM golang:1.22 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.22 AS builder
 
 ARG TARGETARCH
 WORKDIR /src
