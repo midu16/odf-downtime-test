@@ -48,8 +48,8 @@ jobs:
       - name: Build and push multi-arch image
         run: |
           podman manifest create "${IMAGE}"
-          podman build --platform linux/amd64,linux/arm64 \
+          podman build . --platform linux/amd64,linux/arm64 \
             --manifest "${IMAGE}" \
             --file Containerfile \
-            .
-          podman manifest push "${IMAGE}" "docker://${IMAGE}"
+            --no-cache
+          podman manifest push "${IMAGE}" 
