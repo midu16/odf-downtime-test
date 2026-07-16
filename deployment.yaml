@@ -69,7 +69,7 @@ spec:
       containers:
         - name: odf-test
           # UPDATE THIS: Change to your registry
-          image: <REGISTRY>/odf-downtime-test:latest
+          image: quay.io/midu/odf-downtime-test:latest
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
